@@ -1,4 +1,265 @@
-<!doctype html>
-<meta charset="utf-8">
-<meta http-equiv="refresh" content="0; url=ruli_k_i_the_game_phase_delta.html">
-<script>location.replace("ruli_k_i_the_game_phase_delta.html");</script>
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ruličkáři: The Game • Phase Delta</title>
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="cineTop" class="cine-bar"></div>
+<div id="cineBottom" class="cine-bar"></div>
+<div id="damageVignette"></div>
+
+<div id="sceneFade">
+  <div id="sceneCard">
+    <div id="sceneCardTag">SCÉNA</div>
+    <div id="sceneCardTitle">ROŽNOV POD RADHOŠTĚM</div>
+  </div>
+</div>
+
+<div id="titleBanner">
+  <h1>RULIČKÁŘI</h1>
+  <p>PHASE DELTA • EXPANDED VALLEY V4</p>
+</div>
+
+<!-- MAIN MENU -->
+<div id="mainMenu">
+  <div class="menu-column">
+    <div class="menu-title">RULIČKÁŘI</div>
+    <div class="menu-subtitle">PHASE DELTA • EXPANDED VALLEY V4</div>
+    <button class="menu-btn primary" onclick="startNewGame()">
+      <span data-i18n="m_new">NOVÁ HRA</span><span class="menu-badge">PROLOG</span>
+    </button>
+    <button class="menu-btn" onclick="openChapters()">
+      <span data-i18n="m_chap">KAPITOLY</span><span class="menu-badge">1–8</span>
+    </button>
+    <button class="menu-btn" onclick="startChapter(6)">
+      <span data-i18n="m_vs">VERTICAL SLICE</span><span class="menu-badge">KAP. 6 &amp; 7</span>
+    </button>
+    <button class="menu-btn" onclick="openPokerModal()">
+      <span data-i18n="m_poker">MINIHRY / POKER</span><span class="menu-badge">TEXAS</span>
+    </button>
+    <button class="menu-btn" onclick="openSettings()">
+      <span data-i18n="m_set">NASTAVENÍ</span><span class="menu-badge">PC/MOB</span>
+    </button>
+    <button class="menu-btn" onclick="openCredits()">
+      <span data-i18n="m_cred">TITULKY</span><span class="menu-badge">ROŽNOV</span>
+    </button>
+    <div id="continueLink" onclick="continueSavedGame()" data-i18n="m_cont">Pokračovat v uložené hře</div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-top-left">
+    <div class="hud-row">
+      <span id="hudCharName">ŠTĚPÁN</span>
+      <span class="lives-chip" data-i18n="h_lives">ŽIVOTY: ∞</span>
+    </div>
+    <div class="bar-track"><div id="hpFill" class="bar-fill-hp"></div></div>
+    <div class="hud-row"><span style="color:#38bdf8" data-i18n="h_shield">ŠTÍT</span><span id="shieldText">25</span></div>
+    <div class="bar-track" style="height:5px"><div id="shieldFill" class="bar-fill-shield"></div></div>
+    <button id="pauseBtn" onclick="togglePause()" data-i18n="b_pause">PAUZA</button>
+  </div>
+
+  <div id="bossBarWrap">
+    <div class="hud-row"><span id="bossName">VÍŤA</span><span id="bossHpNum">130</span></div>
+    <div class="bar-track" style="height:9px; margin-top:4px"><div id="bossFill"></div></div>
+  </div>
+
+  <div id="objectiveBox">Poraz protivníka</div>
+
+  <div class="hud-bottom-left">
+    <div id="statusPill">[KRYT]</div>
+    <div id="weaponSlots"></div>
+  </div>
+
+  <div class="hud-bottom-right">
+    <div id="weaponName">BERETTA 92F</div>
+    <div id="ammoText">8 / 64</div>
+    <div id="bonusBadge">★ BONUS +40% DMG</div>
+    <div id="weaponHints">[WASD] Pohyb • [Shift] Sprint • [E] Kryt • [Q] Vyklonit • [Tab] Rameno • [R] Přebít</div>
+  </div>
+</div>
+
+<div id="lockPrompt" data-i18n="h_lock">Klikni pro zaměření</div>
+<div id="crosshair">
+  <div class="ch-line ch-top"></div><div class="ch-line ch-bot"></div>
+  <div class="ch-line ch-left"></div><div class="ch-line ch-right"></div>
+  <div class="ch-dot"></div>
+</div>
+<div id="hitMarker"></div>
+<div id="reloadBar"><div id="reloadLockZone"></div><div id="reloadZone"></div><div id="reloadCursor"></div></div>
+
+<!-- DUAL DIALOGUE SYSTEM -->
+<div id="subtitleBar" onclick="advanceDialog()">
+  <div id="subSpeaker">LÁĎA</div>
+  <div id="subText"></div>
+  <div id="subHint">▼ KLIK / E / MEZERNÍK</div>
+</div>
+
+<div id="dialogBox" onclick="advanceDialog()">
+  <canvas id="dialogPortrait" width="80" height="80"></canvas>
+  <div class="dialog-content">
+    <div id="dialogSpeaker">LÁĎA</div>
+    <div id="dialogText"></div>
+    <div id="dialogNextHint">▼ KLIK / E / MEZERNÍK</div>
+  </div>
+</div>
+
+<button id="skipCutsceneBtn" onclick="skipCurrentCutscene()">PŘESKOČIT ▸▸</button>
+
+<!-- QTE OVERLAY -->
+<div id="qteOverlay">
+  <div class="qte-card">
+    <div id="qteStepTag">QTE 1/4</div>
+    <div id="qteTitle">POTYČKA O ZBRAŇ</div>
+    <div id="qteKeyBadge" onmousedown="qtePointerDown()" onmouseup="qtePointerUp()" ontouchstart="qtePointerDown(event)" ontouchend="qtePointerUp(event)">[E]</div>
+    <div class="qte-bar">
+      <div id="qteTimingZone" style="display:none"></div>
+      <div id="qteTimingCursor" style="display:none"></div>
+      <div id="qteProgress"></div>
+    </div>
+    <div id="qteTimer">Čas: 5.0 s</div>
+  </div>
+</div>
+
+<!-- MOBILE CONTROLS -->
+<div id="mobileControls">
+  <div id="mobLookZone"></div>
+  <div id="joyZone"><div id="joyKnob"></div></div>
+  <button id="mobFire" class="mob-btn">PALBA</button>
+  <button id="mobReload" class="mob-btn">R</button>
+  <button id="mobCover" class="mob-btn">KRYT</button>
+  <button id="mobSwap" class="mob-btn">ZBRAŇ</button>
+  <button id="mobAction" class="mob-btn">AKCE</button>
+</div>
+
+<!-- MODALS -->
+<div id="chaptersModal" class="modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="t_chap">KAPITOLY (0–9)</div>
+      <button class="close-btn" onclick="closeModal('chaptersModal')" data-i18n="b_close">ZAVŘÍT</button>
+    </div>
+    <div class="chapter-grid" id="chapterGrid"></div>
+  </div>
+</div>
+
+<div id="settingsModal" class="modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title" data-i18n="t_set">NASTAVENÍ</div>
+      <button class="close-btn" onclick="closeModal('settingsModal')" data-i18n="b_close">ZAVŘÍT</button>
+    </div>
+    <div class="setting-row">
+      <span data-i18n="s_ctrl">Ovládání</span>
+      <div>
+        <button id="ctrlPcBtn" class="seg-btn active" onclick="setControlMode('pc')">PC (WASD + Myš)</button>
+        <button id="ctrlMobBtn" class="seg-btn" onclick="setControlMode('mobile')">Mobil (Touch)</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <span>Jazyk / Language</span>
+      <div>
+        <button id="langCsBtn" class="seg-btn active" onclick="setLang('cs')">Čeština</button>
+        <button id="langEnBtn" class="seg-btn" onclick="setLang('en')">English</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <span data-i18n="s_aud">Zvuk (Master)</span>
+      <button id="audioToggleBtn" class="seg-btn active" onclick="toggleAudio()">ZAPNUTO</button>
+    </div>
+    <div class="setting-row">
+      <span data-i18n="s_mus">Hlasitost hudby</span>
+      <input id="musicVolSlider" type="range" min="0" max="1" step="0.05" value="0.7" oninput="setMusicVol(this.value)">
+    </div>
+    <div class="setting-row">
+      <span data-i18n="s_sfx">Hlasitost efektů (SFX)</span>
+      <input id="sfxVolSlider" type="range" min="0" max="1" step="0.05" value="0.85" oninput="setSfxVol(this.value)">
+    </div>
+    <div class="setting-row">
+      <span data-i18n="s_sens">Citlivost myši</span>
+      <input id="sensSlider" type="range" min="0.4" max="2.2" step="0.1" value="1.0" oninput="setSensitivity(this.value)">
+    </div>
+    <div class="setting-row">
+      <span data-i18n="s_save">Uložený postup</span>
+      <button class="seg-btn" onclick="clearSave()" style="border-color:#ef4444;color:#fca5a5" data-i18n="b_clear">SMAZAT POSTUP</button>
+    </div>
+  </div>
+</div>
+
+<div id="pauseModal" class="modal">
+  <div class="modal-card" style="max-width:380px;text-align:center">
+    <div class="modal-header"><div class="modal-title" data-i18n="t_pause">PAUZA</div></div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="menu-btn primary" onclick="togglePause()"><span data-i18n="b_resume">POKRAČOVAT</span></button>
+      <button class="menu-btn" onclick="restartCurrentChapter()"><span data-i18n="b_restart">RESTARTOVAT KAPITOLU</span></button>
+      <button class="menu-btn" onclick="openSettings()"><span data-i18n="m_set">NASTAVENÍ</span></button>
+      <button class="menu-btn" onclick="returnToMenu()"><span data-i18n="b_menu">HLAVNÍ MENU</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="pokerModal" class="modal">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title">TEXAS HOLD'EM • GARÁŽ</div>
+      <button class="close-btn" onclick="closeModal('pokerModal')" data-i18n="b_close">ZAVŘÍT</button>
+    </div>
+    <div class="poker-table">
+      <div class="poker-stats">
+        <span id="pkPlayerChips">MAX: 5000 Kč</span>
+        <span id="pkPot">BANK: 0 Kč</span>
+        <span id="pkOppChips">HONZA: 5000 • JURA: 5000</span>
+      </div>
+      <div style="font-size:11px;color:#bbf7d0;letter-spacing:0.15em" id="pkBoardLabel">STŮL</div>
+      <div id="pokerBoard" class="poker-cards"></div>
+      <div style="font-size:11px;color:#fde68a;margin-top:8px">TVOJE KARTY (MAX)</div>
+      <div id="pokerHand" class="poker-cards"></div>
+      <div id="pokerStatus" style="margin:10px 0;font-weight:800;font-size:14px;color:#fff;min-height:1.4em">Stav: Čeká se na sázku</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="seg-btn active" onclick="pokerAction('deal')">NOVÉ KOLO</button>
+        <button class="seg-btn" onclick="pokerAction('call')">DOROVNAT</button>
+        <button class="seg-btn" onclick="pokerAction('raise')">ZVÝŠIT (+500)</button>
+        <button class="seg-btn" onclick="pokerAction('allin')">ALL-IN</button>
+        <button class="seg-btn" onclick="pokerAction('fold')">SLOŽIT</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="creditsScreen">
+  <div id="creditsRoll">
+    <h2>RULIČKÁŘI</h2>
+    <p style="color:#e5b84b;letter-spacing:0.24em">PHASE DELTA • EXPANDED VALLEY V4</p>
+    <h3>Obsazení</h3>
+    <p>Láďa (Zrádce) — Ladislav Vanger</p>
+    <p>Štěpán (Borec 4) — Štěpán Korb</p>
+    <p>Max (Borec 1) — Maxim Paděra</p>
+    <p>Fíla (Borec 2) — Filip Vaněk</p>
+    <p>Honza (Borec 3) — Jan Urda</p>
+    <p>Jura (Šéf) — Jiří Minařík jr.</p>
+    <p>Karel (Policajt) — Karel Košina</p>
+    <p>Róza (Turistka) — Rozálie Machová</p>
+    <p>Víťa (Dlužník) — Vít Fojtášek</p>
+    <h3>Lokace</h3>
+    <p>Rožnov pod Radhoštěm • Řadové garáže 101–114</p>
+    <p>Podloubí Česká pošta • Bukový les</p>
+    <h3>Hudba</h3>
+    <p>Second Coming &amp; Gagool (Kevin MacLeod – procedural tribute)</p>
+    <p>Phase Delta Metal &amp; Noir Synth Engine</p>
+    <h3>Catering</h3>
+    <p>Kebab World Rožnov pod Radhoštěm</p>
+  </div>
+  <button id="creditsSkipBtn" class="close-btn" onclick="finishCreditsToPostCredit()">POKRAČOVAT NA NÁDRAŽÍ ▸</button>
+</div>
+
+<div id="toastMsg"></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
