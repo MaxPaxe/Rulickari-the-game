@@ -1,0 +1,81 @@
+name: CI — Smoke Test & Screenshots
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright Chromium
+        run: |
+          npm init -y > /dev/null
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run smoke test
+        run: |
+          node -e '
+          const http = require("http");
+          const fs = require("fs");
+          const path = require("path");
+          const { chromium } = require("playwright");
+
+          (async () => {
+            fs.mkdirSync("test-results", { recursive: true });
+            const file = path.resolve("ruli_k_i_the_game_phase_delta.html");
+            const server = http.createServer((req, res) => {
+              res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+              res.end(fs.readFileSync(file));
+            });
+            await new Promise(r => server.listen(4173, r));
+
+            const browser = await chromium.launch({
+              args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+            });
+            const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+            const errors = [];
+            page.on("pageerror", e => errors.push("PAGEERROR: " + e.message));
+            page.on("console", m => { if (m.type() === "error") errors.push("CONSOLE: " + m.text()); });
+
+            await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+            await page.waitForTimeout(2500);
+            await page.screenshot({ path: "test-results/premenu-pc.png" });
+
+            const pcBtn = page.getByText(/PC VERZE/i).first();
+            if (await pcBtn.isVisible().catch(() => false)) {
+              await pcBtn.click();
+              await page.waitForTimeout(2000);
+              await page.screenshot({ path: "test-results/menu-pc.png" });
+            }
+
+            await page.setViewportSize({ width: 844, height: 390 });
+            await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+            await page.waitForTimeout(2000);
+            await page.screenshot({ path: "test-results/premenu-mobile.png" });
+
+            await browser.close();
+            server.close();
+
+            if (errors.length) {
+              console.error(errors.join("\n"));
+              process.exit(1);
+            }
+          })();
+          '
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-screenshots
+          path: test-results/
