@@ -1,0 +1,19 @@
+{
+  "name": "rulickari-the-game",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ruličkáři: The Game (Phase Delta) — Vite + ES module refactor scaffold",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
